@@ -1,0 +1,18 @@
+<Window x:Class="SkyPilot.DockWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Title="SkyPilot · 悬浮条" Width="376" Height="82" Background="Transparent" AllowsTransparency="True" WindowStyle="None" ResizeMode="NoResize" Topmost="True" ShowInTaskbar="False" ShowActivated="False" FontFamily="Microsoft YaHei UI" Foreground="White">
+ <Border Style="{StaticResource Card}" CornerRadius="30" Padding="10,0">
+  <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+   <TextBlock FontFamily="Segoe MDL2 Assets" VerticalAlignment="Center" Cursor="SizeAll" ToolTip="拖动悬浮条" Text="&#xE76F;" FontSize="17" Padding="5,9" MouseLeftButtonDown="DragBar" Foreground="{StaticResource Muted}"/>
+   <Button Width="35" Height="35" Background="Transparent" Padding="0" Click="Toggle" ToolTip="展开或收起面板" AutomationProperties.Name="展开或收起">
+    <ContentControl Content="Logo" ContentTemplate="{StaticResource Brand}"/>
+   </Button>
+   <Button x:Name="Status" Width="88" FontSize="13" Style="{StaticResource Soft}" Background="Transparent" Padding="0,7" Click="Toggle"/>
+   <Border Background="#32FFFFFF" Width="1" Height="21" Margin="1,0,5,0"/>
+   <Button x:Name="Action" Click="Act" Style="{StaticResource Glyph}" Content="&#xE720;"/>
+   <Button x:Name="Ink" Click="ToggleInk" Style="{StaticResource Glyph}" Content="&#xE7B3;" ToolTip="显示或隐藏标注" AutomationProperties.Name="标注"/>
+   <Button x:Name="Stop" Click="EndTask" Background="#36FA837B" Foreground="#FFA49D" Style="{StaticResource Glyph}" Content="&#xE71A;" ToolTip="停止任务" AutomationProperties.Name="停止"/>
+   <Button x:Name="Expand" Click="Toggle" Style="{StaticResource Glyph}" Content="&#xE70D;" ToolTip="面板开关" AutomationProperties.Name="面板开关"/>
+   <Button Style="{StaticResource Glyph}" Content="&#xE8BB;" Click="Quit" ToolTip="退出" AutomationProperties.Name="退出"/>
+  </StackPanel>
+ </Border>
+</Window>

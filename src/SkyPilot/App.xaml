@@ -25,5 +25,40 @@
     </Setter.Value>
    </Setter>
   </Style>
+  <SolidColorBrush x:Key="Mint" Color="#88F6D9"/>
+  <SolidColorBrush x:Key="Muted" Color="#B6C9D5"/>
+  <LinearGradientBrush x:Key="Surface" StartPoint="0,0" EndPoint=".8,1">
+   <GradientStop Offset="0" Color="#FC1C303F"/><GradientStop Offset="1" Color="#FC101D29"/>
+  </LinearGradientBrush>
+  <Style x:Key="Card" TargetType="Border">
+   <Setter Property="Background" Value="{StaticResource Surface}"/>
+   <Setter Property="BorderBrush" Value="#55FFFFFF"/>
+   <Setter Property="BorderThickness" Value="1"/>
+   <Setter Property="CornerRadius" Value="24"/>
+   <Setter Property="Margin" Value="12"/>
+   <Setter Property="Effect"><Setter.Value><DropShadowEffect BlurRadius="16" ShadowDepth="3" Color="#091424" Opacity=".34"/></Setter.Value></Setter>
+  </Style>
+  <Style x:Key="Soft" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+   <Setter Property="Background" Value="#12FFFFFF"/>
+   <Setter Property="Foreground" Value="#EFF9FF"/>
+   <Setter Property="FontWeight" Value="Normal"/>
+   <Setter Property="FontSize" Value="13"/>
+   <Setter Property="Padding" Value="10,7"/>
+  </Style>
+  <Style x:Key="Glyph" TargetType="Button" BasedOn="{StaticResource Soft}">
+   <Setter Property="Background" Value="Transparent"/>
+   <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+   <Setter Property="Width" Value="34"/><Setter Property="Height" Value="34"/>
+   <Setter Property="Padding" Value="3"/><Setter Property="FontFamily" Value="Segoe MDL2 Assets"/><Setter Property="FontSize" Value="16"/>
+   <Style.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="#22FFFFFF"/></Trigger></Style.Triggers>
+  </Style>
+  <Style x:Key="Primary" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+   <Setter Property="Background" Value="{StaticResource Mint}"/><Setter Property="Foreground" Value="#103231"/>
+  </Style>
+  <DataTemplate x:Key="Brand">
+   <Border Width="34" Height="34" Background="{StaticResource Mint}" CornerRadius="12">
+    <Path Data="M 0,11 L 21,0 L 14,22 L 10,14 L 17,5 L 7,12 Z" Fill="#142E39" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+   </Border>
+  </DataTemplate>
  </Application.Resources>
 </Application>

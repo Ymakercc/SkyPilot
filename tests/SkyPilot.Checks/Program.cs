@@ -6,10 +6,15 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.IO;
 using System.Diagnostics;
+using System.Runtime.InteropServices;
+using System.Windows.Interop;
 using SkyPilot;
 
 class Program
 {
+    [DllImport("user32.dll")] static extern nint GetForegroundWindow();
+    [DllImport("user32.dll")] static extern nint SendMessageW(nint window, int message, nint wp, nint lp);
+    [DllImport("user32.dll")] static extern nint WindowFromPoint(System.Drawing.Point point);
     static int count;
     static void Assert(bool ok,string name)
     {
@@ -100,14 +105,61 @@ class Program
         view.Show(); await Task.Delay(200);
         Assert(view.Targets.SelectedIndex==0 && view.MainBtn.IsEnabled,"WPF default selection");
         if(args.Length>0) Snapshot(view,Path.Combine(args[0],"demo.png"));
+        var sample=view.Sample!;
+        Assert(view.Dock.IsVisible && sample.IsVisible && view.Ink.IsVisible,"three independent surfaces plus practice page");
+        if(args.Length>0)
+        {
+            Snapshot(view.Dock,Path.Combine(args[0],"dock.png"));
+            Snapshot(view.Ink,Path.Combine(args[0],"ink.png"));
+            Snapshot(sample,Path.Combine(args[0],"sample.png"));
+        }
+        nint ink=view.Ink.Handle;
+        Assert((InkWindow.GetStyle(ink,-20)&InkWindow.PassThrough)==InkWindow.PassThrough,"layered, transparent, tool window and no-activate styles");
+        Assert(SendMessageW(ink,0x84,0,0)==-1 && SendMessageW(ink,0x21,0,0)==3,"native hit test yields transparent and mouse activation refused");
+        var before=GetForegroundWindow();
+        Click(view.ToggleInk); Assert(!view.Ink.IsVisible,"hide ink");
+        Click(view.Dock.Ink); await Task.Delay(120);
+        Assert(view.Ink.IsVisible && GetForegroundWindow()==before,"show ink without changing foreground window");
+        var center=sample.Gear.PointToScreen(new Point(17,17));
+        var pos=view.Ink.PointToScreen(new Point(165.5,27.5));
+        Assert((center-pos).Length<3,"ink aligned to gear");
+        sample.Left+=57;sample.Top+=22;await Task.Delay(220);
+        center=sample.Gear.PointToScreen(new Point(17,17));
+        pos=view.Ink.PointToScreen(new Point(165.5,27.5));
+        Assert((center-pos).Length<3,"ink follows sample movement");
+        var hit=WindowFromPoint(new System.Drawing.Point((int)center.X,(int)center.Y));
+        Assert(hit==new WindowInteropHelper(sample).Handle,"Win32 hit resolves to the underlying practice page");
+        Click(sample.Gear);
+        Assert(sample.Body.FontSize==19,"practice control responds beneath annotation");
+        Click(view.Dock.Expand);
+        Assert(!view.IsVisible && view.Dock.IsVisible,"collapse leaves control bar available");
+        Click(view.Dock.Expand);await Task.Delay(150);
+        Assert(view.IsVisible && view.Ink.IsVisible,"restore panel");
         Click(view.MainBtn);
         Assert(!view.Targets.IsEnabled && view.StopBtn.IsEnabled,"scope locked while running");
-        Click(view.MainBtn);Assert(view.Model.State==Phase.Paused,"WPF pause");
-        Click(view.MainBtn);Click(view.StopBtn);
+        Click(view.Dock.Action);Assert(view.Model.State==Phase.Paused,"pause from dock");
+        Click(view.MainBtn);Click(view.Dock.Expand);Click(view.Dock.Stop);Click(view.Dock.Expand);
         await Task.Delay(4350);
         Assert(view.Model.State==Phase.Stopped && view.Model.Discarded==2 && view.Model.Preview=="","both delayed demo replies discarded");
         Click(view.MainBtn); await Task.Delay(4300);
         Assert(view.Model.State==Phase.Done && view.Model.Preview.Length>0 && view.Targets.IsEnabled,"successful demo");
+        Click(view.Poem);Click(view.MainBtn);
+        Assert(view.MainBtn.Content.ToString()=="仅本次允许" && !view.Model.Active,"preview before changes");
+        Click(view.StopBtn);
+        Assert(sample.Body.Text==SampleWindow.Intro && !view.Model.Active,"deny preserves practice content");
+        Click(view.Poem);Click(view.MainBtn);Click(view.MainBtn);Click(view.Dock.Action);
+        Click(view.ToggleInk);
+        Assert(view.Ink.IsVisible && !view.Model.Active && sample.Body.Text==SampleWindow.Intro,"switch to guidance while paused");
+        await Task.Delay(4150);
+        Assert(sample.Body.Text==SampleWindow.Intro && view.Ink.IsVisible,"redirect cannot revive old action");
+        Click(view.Poem);Click(view.MainBtn);Click(view.MainBtn);
+        await Task.Delay(4250);
+        Assert(view.Model.State==Phase.Done && sample.Body.Text.Split('\n').Length==4,"approved simulated document update");
+        Click(view.Search);Click(view.MainBtn);Click(view.MainBtn);
+        sample.Close();await Task.Delay(200);
+        Assert(view.Model.State==Phase.Lost && !view.Ink.IsVisible,"lost practice page cancels work and hides ink");
+        Click(view.RefreshBtn);await Task.Delay(100);
+        Assert(view.Sample!=sample && view.Sample!.Body.Text==SampleWindow.Intro,"fresh binding after re-open");
         var probe=new ProbeWindow {WindowStartupLocation=WindowStartupLocation.Manual,Left=-9000,Top=-9000,ShowActivated=false,ShowInTaskbar=false};
         probe.Show();await Task.Delay(120);
         if(args.Length>0) Snapshot(probe,Path.Combine(args[0],"probe.png"));
@@ -131,6 +183,7 @@ class Program
             Assert(view.Model.State==Phase.Lost && view.Model.Scope==null,"closing target invalidates task");
         } finally { if(!child.HasExited) child.Kill(); }
         view.Close();
+        Assert(!view.Dock.IsVisible && !view.Ink.IsVisible && view.Sample==null,"all windows shut down");
     }
 }
 

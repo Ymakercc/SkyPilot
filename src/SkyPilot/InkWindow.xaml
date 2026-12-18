@@ -1,0 +1,14 @@
+<Window x:Class="SkyPilot.InkWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Title="SkyPilot · 指引标注" Width="194" Height="134" WindowStyle="None" ResizeMode="NoResize" AllowsTransparency="True"
+ Topmost="True" ShowActivated="False" ShowInTaskbar="False" Background="Transparent" Focusable="False" IsHitTestVisible="False" FontFamily="Microsoft YaHei UI">
+ <Canvas IsHitTestVisible="False">
+  <Ellipse Canvas.Left="141" Canvas.Top="3" Width="49" Height="49" Stroke="#3300D9A5" StrokeThickness="9"/>
+  <Ellipse Canvas.Left="143" Canvas.Top="5" Width="45" Height="45" Stroke="#087E71" StrokeThickness="3"/>
+  <Path Data="M 157,69 L 165,60 L 174,69 Z" Fill="#103B3B"/>
+  <Border Canvas.Left="5" Canvas.Top="68" Padding="14,9" Background="#103B3B" CornerRadius="12">
+   <StackPanel><TextBlock Foreground="#88F6D9" FontWeight="SemiBold" FontSize="13" Text="这里是设置"/>
+    <TextBlock Foreground="White" FontSize="13" Margin="0,3,0,0" Text="点击齿轮切换示例正文字号"/>
+   </StackPanel>
+  </Border>
+ </Canvas>
+</Window>
