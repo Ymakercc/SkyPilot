@@ -1,0 +1,29 @@
+<Application x:Class="SkyPilot.App" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+ <Application.Resources>
+  <SolidColorBrush x:Key="Ink" Color="#15263C"/>
+  <SolidColorBrush x:Key="Subtle" Color="#52677E"/>
+  <Style TargetType="Button">
+   <Setter Property="Background" Value="#EDF2F8"/>
+   <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+   <Setter Property="Padding" Value="14,9"/>
+   <Setter Property="Cursor" Value="Hand"/>
+   <Setter Property="FontWeight" Value="SemiBold"/>
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="Button">
+      <Border x:Name="body" CornerRadius="9" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}" BorderThickness="1" BorderBrush="Transparent">
+       <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True"/>
+      </Border>
+      <ControlTemplate.Triggers>
+       <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="body" Property="Opacity" Value="0.82"/></Trigger>
+       <Trigger Property="IsPressed" Value="True"><Setter TargetName="body" Property="Opacity" Value="0.65"/></Trigger>
+       <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="body" Property="BorderBrush" Value="#25BEAB"/></Trigger>
+       <Trigger Property="IsEnabled" Value="False"><Setter TargetName="body" Property="Opacity" Value="0.42"/></Trigger>
+      </ControlTemplate.Triggers>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
+  </Style>
+ </Application.Resources>
+</Application>
