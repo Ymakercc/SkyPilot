@@ -3,19 +3,23 @@
  WindowStartupLocation="CenterOwner" ResizeMode="NoResize" FontFamily="Microsoft YaHei UI" FontSize="14"
  Foreground="{StaticResource Ink}" Background="White" Topmost="True">
  <StackPanel Margin="22">
-  <TextBlock Text="OpenAI 连接检测" FontWeight="Bold" FontSize="19"/>
+  <TextBlock Text="OpenAI 设置与连接检测" FontWeight="Bold" FontSize="19"/>
   <TextBlock Margin="0,8,0,12" Foreground="{StaticResource Subtle}" TextWrapping="Wrap" LineHeight="21"
     Text="网络检测只访问 api.openai.com，不使用密钥。模型检测会发送固定测试文本 “Reply OK.”，可能产生少量 API 费用。"/>
   <CheckBox x:Name="LocalProxy" Content="使用本机 HTTP 代理 127.0.0.1:10808" Margin="0,4,0,12"/>
   <Button x:Name="Ping" Content="仅检测网络" Click="NetworkClick"/>
-  <TextBlock Margin="0,20,0,6" Text="API 密钥（仅本次使用，不保存）"/>
+  <TextBlock Margin="0,16,0,6" Text="API 密钥（应用后仅在内存中保留至退出）"/>
   <PasswordBox x:Name="KeyField" Padding="8" MaxLength="500" AutomationProperties.Name="API 密钥"/>
-  <TextBlock Text="留空时使用当前进程的 OPENAI_API_KEY。" FontSize="12" Foreground="{StaticResource Subtle}" Margin="0,5,0,10"/>
+  <TextBlock x:Name="KeyInfo" FontSize="12" Foreground="{StaticResource Subtle}" Margin="0,5,0,10"/>
   <TextBlock Margin="0,0,0,6" Text="模型 ID"/>
-  <TextBox x:Name="ModelId" Text="gpt-4.1-mini" Padding="8" MaxLength="140" AutomationProperties.Name="模型 ID"/>
+  <TextBox x:Name="ModelId" Padding="8" MaxLength="140" AutomationProperties.Name="模型 ID"/>
   <Button x:Name="SendTest" Content="向模型发送测试文本" Background="#235CE2" Foreground="White" Click="ModelClick" Margin="0,14,0,12"/>
   <Border Background="#F1F6FE" Padding="12" CornerRadius="10">
    <TextBlock x:Name="Report" Text="尚未检测。不会发送窗口标题、画面或任务信息。" TextWrapping="Wrap" LineHeight="21" MinHeight="42"/>
   </Border>
+  <UniformGrid Rows="1" Margin="0,12,0,0">
+   <Button x:Name="ForgetKey" Click="Forget" Content="清除会话密钥" Margin="0,0,5,0"/>
+   <Button x:Name="Save" Click="Apply" Content="应用到本次会话" Background="#235CE2" Foreground="White" Margin="5,0,0,0"/>
+  </UniformGrid>
  </StackPanel>
 </Window>

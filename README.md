@@ -1,12 +1,23 @@
 # SkyPilot
 
-Windows 个人桌面助手 · v0.2.1 第二阶段 · 记事本受限写入
+Windows 个人桌面助手 · v0.3.0 第三阶段 · 本地中文语音与云端助手
 
 内置练习页展示固定样例。单独选择「写入系统记事本」并确认正文后，助手会在 Windows 11 系统记事本中新建标签，按行插入纯文本并读回核对。记事本任务不录音、不截屏、不调用模型、不使用剪贴板，不主动保存文档。Windows 记事本本身可能恢复未保存的标签。
 
 ![任务面板](docs/panel.png)
 
 ![悬浮条](docs/dock.png)
+
+## 用中文下达指令
+
+1. 从云盘把 `SkyPilot-v0.3.0-win-x64.zip` 和 `SkyPilot-speech-base-v1.zip` 解压到同一个目录，合并 speech 文件夹。确认 SkyPilot.exe 旁边有 speech/worker.py、speech/python/python.exe 和 speech/model/model.bin。只使用键盘和模型时可省略语音包。
+2. 点「中文语音 · 云端助手」，输入文字，或点「开始录音」。主面板和悬浮条的麦克风按钮也会开始真实录音。等「录音中」出现后说话。停顿约 1.3 秒或手动结束后开始识别，录音上限 20 秒。可导入 20 秒以内的单声道或双声道 PCM16 WAV，采样率为 8 至 96 kHz。
+3. 在文本框核对转写。单纯听写可点「在本地预览原文」，不需要密钥。语音使用本机 CPU 运行 Faster-Whisper base，应用不保存麦克风录音，转写不会自动发送。
+4. 使用云端前点右上角齿轮，填入 OpenAI API 密钥并点「应用到本次会话」。也可设置进程或当前 Windows 用户的 `OPENAI_API_KEY`。手动密钥优先，退出应用后不保留。「清除会话密钥」不会清除环境变量。默认模型为 `gpt-5.4-mini`，可改成账号有权使用且支持 Responses 结构化输出的模型。使用本机 10808 代理需勾选相应选项。
+5. 例如说「请打开记事本，写一首关于春天的四行诗」。核对后点「发送文字至 OpenAI」，可能产生费用。请求包含当前文字和固定的任务说明，不附带其他窗口标题、截图、音频或历史。请勿输入口令等敏感内容。已发送的请求不能撤回，点击停止会丢弃结果。请求设为 `store=false`，服务端处理参见 [OpenAI 数据控制](https://developers.openai.com/api/docs/guides/your-data)。
+6. 收到草稿后，点「预览记事本草稿」，核对正文，再点「允许本次写入」。选中其他应用时，须先选择系统记事本或练习窗口。模型不能指定目标、直接写入或运行命令。
+
+![本地中文转写与模拟云端草稿](docs/assistant.png)
 
 ## 真实记事本写入
 
@@ -37,7 +48,7 @@ dotnet run --project tests/SkyPilot.Checks -c Release --no-build
 dotnet run --project src/SkyPilot -c Release
 ~~~
 
-发布单文件和无界面启动自检使用以下命令。
+发布自带 .NET 的主程序并执行无界面启动自检。发布时会复制 speech/worker.py。
 
 ~~~powershell
 dotnet publish src/SkyPilot -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=None -o artifacts/win-x64
@@ -45,7 +56,16 @@ $check = Start-Process -FilePath .\artifacts\win-x64\SkyPilot.exe -ArgumentList 
 $check.ExitCode
 ~~~
 
-自检返回 0 表示多个窗口能够共同启动并关闭。本次在 Windows 11 x64、SDK 10.0.405 上 Release 编译零警告、零错误，61 项检查及单文件启动自检通过。默认测试使用模拟 HTTP、模拟编辑器、内置练习窗口与独立进程靶窗。另有可选参数 `--notepad-live`，会在唯一已打开的系统记事本中新建真实测试标签并写四行诗，文档不保存。仅在愿意执行该操作时运行。
+自检返回 0 表示多个窗口能共同启动并关闭。默认测试使用模拟 HTTP、模拟编辑器、内置练习窗口与独立进程靶窗。另有可选参数 `--notepad-live`，会在唯一已打开的系统记事本中新建真实测试标签并写四行诗，文档不保存。仅在愿意执行该操作时运行。
+
+如需从源码准备语音包，可将现有语音包解压至发布目录，或在 Windows 上用 Python 3.13 x64 和 pip 运行下列脚本。脚本需要联网，会检查 Python 嵌入版及四个模型文件的 SHA-256。为避免覆盖现有语音包，需要全新的 python 和 model 目录。
+
+~~~powershell
+.\speech\setup.ps1 -AppDirectory .\artifacts\win-x64
+.\artifacts\win-x64\speech\python\python.exe -I -B .\speech\test_worker.py
+~~~
+
+语音识别基于 [Faster-Whisper](https://github.com/SYSTRAN/faster-whisper) 和 [Systran 的 Whisper base 转换模型](https://huggingface.co/Systran/faster-whisper-base/tree/ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66)。模型许可见 [Whisper-LICENSE](speech/Whisper-LICENSE.txt)。语音分段为本项目自行实现。模型及运行环境不进入 Git。
 
 ## 模块与边界
 
@@ -57,14 +77,19 @@ $check.ExitCode
 | SampleWindow | 示例内容和可手动操作的设置按钮 |
 | Session | 取消与版本校验，丢弃过期响应 |
 | Windows | 目标枚举，当前使用句柄、进程号和标题复核 |
-| ProbeWindow | 手动 API 检测，不参与模拟任务 |
+| ProbeWindow | 手动 API 检测和会话设置 |
+| Cloud | 构造单次 Responses 请求，校验答复类型和草稿内容 |
+| MainWindow.Assistant | 录音、转写、用户发送、提示与预览 |
+| LocalSpeech、speech/worker.py | 仅传递必要环境变量，按需启动本地语音识别，停止时回收进程 |
 | MainWindow.Writing | 独立授权界面、悬浮条与任务状态同步 |
 | WritingJob | 逐行写入、暂停与停止、读回校验 |
 | NotepadEditor | UI Automation 新建标签与读取，RichEdit 控件定向插入 |
 
-系统记事本目标绑定包含进程创建时间、窗口句柄、选中标签和编辑控件。读取正文前校验标签身份。仅支持带标签且具有相应控件的系统记事本。应用以最近输入时间及 Esc 状态判断接管，不记录按键内容。任务历史只显示类型、时间和状态。不能保证系统或外部程序不会记录应用活动。独立浏览器、真实语音识别和模型调度属于后续阶段。未验证跨屏混合 DPI 和所有记事本版本。
+系统记事本目标绑定包含进程创建时间、窗口句柄、选中标签和编辑控件。读取正文前校验标签身份。仅支持带标签且具有相应控件的系统记事本。应用以最近输入时间及 Esc 状态判断接管，不记录按键内容。任务历史只显示类型、时间和状态。不能保证系统或外部程序不会记录应用活动。浏览器搜索仍为演示。未验证跨屏混合 DPI 和所有记事本版本。
 
 ## 设计依据
+
+- [第三阶段验证与限制](docs/更新记录-v0.3.0.md)
 
 - [技术方案与 Freefall 评估](docs/SkyPilot-源码评估与技术方案-v0.2.md)
 - [原始开发计划](docs/Windows个人AI桌面助手-方案与开发计划.md)

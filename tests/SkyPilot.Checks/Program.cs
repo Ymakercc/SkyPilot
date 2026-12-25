@@ -55,7 +55,7 @@ partial class Program
         ui.TestMode=true;
         ui.ShutdownMode=ShutdownMode.OnExplicitShutdown;
         ui.Startup+=async (_,_)=>{
-            try { await CheckSession(); await CheckProbe(); await CheckWriting(); await CheckWindow(args); ui.Shutdown(0); }
+            try { await CheckSession(); await CheckProbe(); await CheckAssistant(args); await CheckWriting(); await CheckWindow(args); ui.Shutdown(0); }
             catch(Exception e){Console.Error.WriteLine(e);ui.Shutdown(1);}
         };
         return ui.Run();
@@ -225,15 +225,18 @@ partial class Program
 
 sealed class Fake : HttpMessageHandler
 {
+    internal string Response="""{"status":"completed","output":[{"content":[{"text":"OK"}]}]}""";
+    internal string? Endpoint;
     internal int Calls,Status=401;
     internal string? Auth,Body;
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage req,CancellationToken token)
     {
         ++Calls;
+        Endpoint=req.RequestUri?.ToString();
         Auth=req.Headers.Authorization?.ToString();
         Body=req.Content==null?null:await req.Content.ReadAsStringAsync(token);
         return new HttpResponseMessage((HttpStatusCode)Status){
-            Content=new StringContent("""{"status":"completed","output":[{"content":[{"text":"OK"}]}]}""")
+            Content=new StringContent(Response)
         };
     }
 }

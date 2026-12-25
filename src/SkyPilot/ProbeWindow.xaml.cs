@@ -9,10 +9,33 @@ namespace SkyPilot;
 public partial class ProbeWindow : Window
 {
     private readonly CancellationTokenSource lifetime = new();
-    public ProbeWindow()
+    private readonly CloudSettings settings;
+    internal ProbeWindow(CloudSettings? config=null)
     {
+        settings=config??new();
         InitializeComponent();
+        ModelId.Text=settings.Model;
+        LocalProxy.IsChecked=settings.LocalProxy;
+        RefreshKey();
         Closed += (_,_) => { lifetime.Cancel(); KeyField.Clear(); lifetime.Dispose(); };
+    }
+
+    private void RefreshKey()=>KeyInfo.Text=settings.Key.Length>0?"留空沿用本次会话的密钥。":
+        settings.ResolveKey().Length>0?"留空使用环境变量 OPENAI_API_KEY。":"未检测到 OPENAI_API_KEY，请手动输入。";
+    private void Forget(object sender,RoutedEventArgs e)
+    {
+        KeyField.Clear();
+        settings.Key="";
+        RefreshKey();
+        Report.Text="已清除会话密钥，不会修改系统环境变量。";
+    }
+    private void Apply(object sender,RoutedEventArgs e)
+    {
+        if(string.IsNullOrWhiteSpace(ModelId.Text)){Report.Text="请填写模型 ID。";return;}
+        if(KeyField.Password.Trim().Length>0)settings.Key=KeyField.Password.Trim();
+        settings.LocalProxy=LocalProxy.IsChecked==true;
+        settings.Model=ModelId.Text.Trim();
+        Close();
     }
 
     private async void NetworkClick(object sender,RoutedEventArgs e) => await Run(false);
@@ -21,18 +44,16 @@ public partial class ProbeWindow : Window
     private async Task Run(bool model)
     {
         string? key = model ? KeyField.Password.Trim() : null;
-        if (model && string.IsNullOrEmpty(key)) key=Environment.GetEnvironmentVariable("OPENAI_API_KEY")?.Trim();
-        if (model) KeyField.Clear();
+        if (model && string.IsNullOrEmpty(key)) key=settings.ResolveKey();
+        Save.IsEnabled=ForgetKey.IsEnabled=false;
         Ping.IsEnabled=SendTest.IsEnabled=LocalProxy.IsEnabled=ModelId.IsEnabled=KeyField.IsEnabled=false;
         Report.Text="正在连接 OpenAI…";
-        using var handler=new HttpClientHandler { AllowAutoRedirect=false, UseCookies=false };
-        if (LocalProxy.IsChecked==true) handler.Proxy=new WebProxy("http://127.0.0.1:10808");
-        using var client=new HttpClient(handler) { Timeout=TimeSpan.FromSeconds(20) };
+        using var client=CloudSettings.Client(LocalProxy.IsChecked==true);
         try { Report.Text=await ApiProbe.Check(client,model,key,ModelId.Text.Trim(),lifetime.Token); }
         catch(OperationCanceledException){ Report.Text="检测已取消或超时。"; }
         catch(HttpRequestException){ Report.Text="连接失败。请检查网络、代理及证书后重试。"; }
         catch(Exception){ Report.Text="未能验证响应，请检查密钥格式与模型 ID。"; }
-        finally { Ping.IsEnabled=SendTest.IsEnabled=LocalProxy.IsEnabled=ModelId.IsEnabled=KeyField.IsEnabled=true; }
+        finally { Save.IsEnabled=ForgetKey.IsEnabled=Ping.IsEnabled=SendTest.IsEnabled=LocalProxy.IsEnabled=ModelId.IsEnabled=KeyField.IsEnabled=true; }
     }
 }
 
@@ -47,7 +68,7 @@ internal static class ApiProbe
         if (model)
         {
             request.Headers.Authorization=new AuthenticationHeaderValue("Bearer",key);
-            request.Content=JsonContent.Create(new {model=id,input="Reply OK.",store=false,max_output_tokens=64});
+            request.Content=JsonContent.Create(new {model=id,input="Reply OK.",store=false,max_output_tokens=512});
         }
         using var response=await client.SendAsync(request,ct);
         int status=(int)response.StatusCode;

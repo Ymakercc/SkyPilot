@@ -21,7 +21,7 @@ public partial class MainWindow
 
     private void PrepareNote(object sender,RoutedEventArgs e)
     {
-        if(writing || session.Active || listening || confirm || workerRunning)return;
+        if(writing || session.Active || assistant || confirm || workerRunning)return;
         ink=false;
         session.Reset();
         writing=true;
@@ -36,7 +36,7 @@ public partial class MainWindow
         validation=null;
         Practice.Visibility=Visibility.Collapsed;
         NotePanel.Visibility=Visibility.Visible;
-        WriteNote.Visibility=Visibility.Collapsed;
+        Tools.Visibility=Visibility.Collapsed;
         Targets.Visibility=RefreshBtn.Visibility=Visibility.Collapsed;
         ProbeBtn.IsEnabled=false;
         RenderWriting();
@@ -110,7 +110,7 @@ public partial class MainWindow
         NoteText.Clear();
         Permission.ToolTip=null;
         writing=false;
-        Practice.Visibility=WriteNote.Visibility=Targets.Visibility=RefreshBtn.Visibility=Visibility.Visible;
+        Practice.Visibility=Tools.Visibility=Targets.Visibility=RefreshBtn.Visibility=Visibility.Visible;
         NotePanel.Visibility=Visibility.Collapsed;
         notice="";
         session.Reset();
@@ -135,7 +135,7 @@ public partial class MainWindow
         Permission.ToolTip=selectedNote?.Title;
         Permission.TextTrimming=TextTrimming.CharacterEllipsis;
         NoteText.IsReadOnly=!ready;
-        NoteStatus.Text=validation??(ready?"本地逐行写入并核对，不保存、不上传。\n可编辑上方示例，最多 12 行、512 个字符。":text);
+        NoteStatus.Text=validation??(ready?"本地逐行写入并核对，不保存、不上传。\n可编辑上方正文，最多 12 行、512 个字符。":text);
         NoteHelp.Text=ready?"授权后会切换至记事本，移动鼠标或按键会暂停。\n双击 Esc 或点击停止，结束本次任务。":
             active?"继续前会重新检查同一标签、插入点和已有正文。双击 Esc 或点停止结束本次任务。":"本次授权已失效。已写入的内容保留在记事本内。";
         Lines.Maximum=job?.Total??1;

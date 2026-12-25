@@ -6,10 +6,11 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <ApplicationIcon>SkyPilot.ico</ApplicationIcon>
-    <Version>0.2.1</Version>
-    <Description>SkyPilot 个人桌面助手 · 记事本受限写入</Description>
+    <Version>0.3.0</Version>
+    <Description>SkyPilot 个人桌面助手 · 本地中文语音和云端助手</Description>
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="SkyPilot.Checks" />
+    <None Include="../../speech/worker.py" Link="speech/worker.py" CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true"/>
   </ItemGroup>
 </Project>

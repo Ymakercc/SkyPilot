@@ -21,11 +21,10 @@ public partial class MainWindow : Window
     internal InkWindow Ink {get;} = new();
     private Target? demo;
     private Phase previous;
-    private bool closing, ink=true, confirm, ready, listening;
+    private bool closing, ink=true, confirm, ready;
     private int mode, example;
     private long lastEscape=-2000;
     private string notice="";
-    private readonly Stopwatch voiceTime = new();
 
     public MainWindow()
     {
@@ -37,13 +36,6 @@ public partial class MainWindow : Window
         timer.Tick += (_,_) => {
             session.Validate();
             if(session.State==Phase.Waiting) Progress.Value=Math.Min(98,thinking.Elapsed.TotalMilliseconds/40);
-            if(listening && voiceTime.ElapsedMilliseconds>1700)
-            {
-                listening=false;
-                Prompt.Text=example==1?"写一首四行春诗":example==2?"搜索 OpenAI":"设置按钮在哪里？";
-                notice="模拟转写完成，请检查示例指令后提交。";
-                Render();
-            }
             Follow();
         };
     }
@@ -88,7 +80,7 @@ public partial class MainWindow : Window
             session.Validate();
             if(selected && session.State!=Phase.Lost)
             {
-                confirm=listening=false;
+                confirm=false;
                 notice="示例窗口已关闭。点击刷新可重新打开。";
                 Render();
             }
@@ -100,7 +92,7 @@ public partial class MainWindow : Window
 
     private void Shutdown(object? sender,EventArgs e)
     {
-        closing=true;timer.Stop();session.Stop();EndWriting();
+        closing=true;timer.Stop();session.Stop();EndWriting();pendingAi?.Cancel();cloud.Key="";
         Ink.Close(); Dock.Close(); Sample?.Close();
     }
 
@@ -116,11 +108,11 @@ public partial class MainWindow : Window
     }
 
     private Target? Selected => Targets.SelectedItem is Target t ? (t.Handle==demo?.Handle?demo:t) : null;
-    private bool CanMark => Selected==demo && Sample!=null && mode==0 && !session.Active && !listening;
+    private bool CanMark => Selected==demo && Sample!=null && mode==0 && !session.Active && !assistant && !writing;
     private void Follow()=>Ink.Follow(Sample,ink&&CanMark,testing);
     internal async void MainClick(object sender,RoutedEventArgs e)
     {
-        if(listening)return;
+        if(assistant||writing)return;
         if(session.State==Phase.Waiting) {session.Pause();return;}
         thinking.Restart();
         if(session.State==Phase.Paused){await session.Resume();return;}
@@ -153,6 +145,7 @@ public partial class MainWindow : Window
     {
         if(!ready||closing)return;
         if(writing){RenderWriting();return;}
+        if(assistant){RenderAssistant();return;}
         Phase state=session.State;
         if(state!=previous)
         {
@@ -174,17 +167,19 @@ public partial class MainWindow : Window
         }
         bool busy=session.Active;
         bool internalPage=Selected==demo;
-        bool locked=busy||confirm||listening;
+        bool locked=busy||confirm;
+        AssistantBtn.IsEnabled=!locked;
         bool valid=Selected!=null&&(!internalPage||Sample!=null);
         WriteNote.IsEnabled=!locked && (internalPage || NotepadEditor.Supported(Selected));
         WriteNote.ToolTip=WriteNote.IsEnabled?"仅在系统记事本新建空白标签，需单独授权":"请先结束当前任务并选择练习窗口或系统记事本。";
         Targets.IsEnabled=RefreshBtn.IsEnabled=ProbeBtn.IsEnabled=!locked;
-        Guide.IsEnabled=Plan.IsEnabled=Run.IsEnabled=Poem.IsEnabled=Search.IsEnabled=Voice.IsEnabled=Prompt.IsEnabled=!locked&&internalPage&&valid;
+        Guide.IsEnabled=Plan.IsEnabled=Run.IsEnabled=Poem.IsEnabled=Search.IsEnabled=Prompt.IsEnabled=!locked&&internalPage&&valid;
         ToggleInk.IsEnabled=CanMark || (state==Phase.Paused && internalPage && valid);
         ToggleInk.Content=state==Phase.Paused && internalPage?"改为指引":ink?"隐藏标注":"显示标注";
-        StopBtn.IsEnabled=busy||ink||confirm||listening;
+        Voice.IsEnabled=!locked;
+        StopBtn.IsEnabled=busy||ink||confirm;
         StopBtn.Content=confirm?"拒绝":"停止";
-        MainBtn.IsEnabled=valid&&!listening;
+        MainBtn.IsEnabled=valid;
         MainBtn.Content=confirm?"仅本次允许":state switch
         {
             Phase.Waiting=>"暂停", Phase.Paused=>"继续", _=>internalPage?"开始演示":"验证绑定"
@@ -210,13 +205,12 @@ public partial class MainWindow : Window
         if(state==Phase.Error)hint="本次演示结束，请重新选择窗口。";
         if(state==Phase.Lost){title="窗口已关闭或发生变化";hint="任务已结束。刷新列表后重新选择，不会转向其他窗口。";}
         if(ink&&CanMark){status="指引中";title="设置在窗口右上角";hint="点击练习窗口右上角的齿轮，试试切换正文字号。";}
-        if(example>0&&state==Phase.Idle&&!confirm&&!listening)hint=mode==1?"预演会先展示操作步骤和范围，不会直接更改内容。":"仅演示本地操作，开始前需本次授权。";
+        if(example>0&&state==Phase.Idle&&!confirm)hint=mode==1?"预演会先展示操作步骤和范围，不会直接更改内容。":"仅演示本地操作，开始前需本次授权。";
         if(confirm){status="等待确认";title="允许本次模拟操作？";}
-        if(listening){status="模拟聆听";title="正在模拟语音转写…";hint="没有调用麦克风，完成后可修改文字。";}
-        if(notice.Length>0&&!busy&&!listening)hint=notice;
+        if(notice.Length>0&&!busy)hint=notice;
         if(!valid&&internalPage) {status="目标失效";title="练习窗口已关闭";hint="刷新列表可重新打开练习窗口。";}
         StateLabel.Text="●  "+status; Headline.Text=title; Hint.Text=hint;
-        Permission.Text=internalPage?"仅限练习窗口　 ·　 不截屏、不录音、不上传":"仅校验窗口身份　 ·　 不捕获画面";
+        Permission.Text=internalPage?"练习模式　 ·　 麦克风关闭　 ·　 不截屏":"仅校验窗口身份　 ·　 不捕获画面";
         Progress.Visibility=busy?Visibility.Visible:Visibility.Collapsed;
         if(state!=Phase.Paused)Progress.Value=0;
         Note.Text=session.Discarded>0?$"丢弃 {session.Discarded} 条旧回复":"麦克风关闭";
@@ -226,9 +220,10 @@ public partial class MainWindow : Window
     }
     internal void StopClick(object sender,RoutedEventArgs e)
     {
+        if(assistant){BackOrStop(sender,e);return;}
         if(writing){AbortWrite(sender,e);return;}
         if(!StopBtn.IsEnabled)return;
-        ink=listening=confirm=false;
+        ink=confirm=false;
         notice="";
         if(session.Active)session.Stop();
         else {session.Reset();notice="本次演示已结束，未执行其他操作。";}
@@ -249,7 +244,7 @@ public partial class MainWindow : Window
     }
     private void ChooseExample(int id,int tab)
     {
-        if(session.Active||confirm||listening)return;
+        if(session.Active||confirm||assistant)return;
         example=id;mode=tab;ink=false;notice="";
         Prompt.Text=new[]{"设置按钮在哪里？","写一首四行春诗","搜索 OpenAI"}[id];
         session.Reset();
@@ -264,12 +259,6 @@ public partial class MainWindow : Window
     }
     private void ChoosePoem(object sender,RoutedEventArgs e)=>ChooseExample(1,1);
     private void ChooseSearch(object sender,RoutedEventArgs e)=>ChooseExample(2,1);
-    internal void SimulateSpeech(object sender,RoutedEventArgs e)
-    {
-        if(!Voice.IsEnabled)return;
-        if(!IsVisible)TogglePanel();
-        session.Reset();ink=false;listening=true;voiceTime.Restart();Render();
-    }
     internal void TogglePanel()
     {
         if(IsVisible)Hide();else Show();
@@ -283,7 +272,11 @@ public partial class MainWindow : Window
         session.Reset();
     }
     private void RefreshList(object sender,RoutedEventArgs e){ if(Sample==null)CreateSample();Reload(); }
-    private void OpenProbe(object sender,RoutedEventArgs e)=>new ProbeWindow{Owner=this}.ShowDialog();
+    private void OpenProbe(object sender,RoutedEventArgs e)
+    {
+        new ProbeWindow(cloud){Owner=this}.ShowDialog();
+        if(assistant)RenderAssistant();
+    }
     private void ShowHistory(object sender,RoutedEventArgs e)
     {
         if(writing){job?.Pause();RenderWriting();}

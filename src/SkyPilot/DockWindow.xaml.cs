@@ -18,7 +18,7 @@ public partial class DockWindow : Window
         Status.Content = text;
         Expand.Content = panel.IsVisible ? "\uE70D" : "\uE70E";
         Action.Content = !active ? "\uE720" : paused ? "\uE768" : "\uE769";
-        Action.ToolTip = !active ? "模拟转写" : paused ? "继续" : "暂停";
+        Action.ToolTip = !active ? "开始本地录音" : paused ? "继续" : "暂停";
         AutomationProperties.SetName(Action, (string)Action.ToolTip);
         Ink.IsEnabled = annotated;
         Stop.IsEnabled = canStop;
@@ -29,7 +29,7 @@ public partial class DockWindow : Window
     {
         if(panel.Writing) panel.WriteClick(sender,e);
         else if(panel.Model.Active) panel.MainClick(sender,e);
-        else panel.SimulateSpeech(sender,e);
+        else panel.VoiceClick(sender,e);
     }
     private void ToggleInk(object sender,RoutedEventArgs e) => panel.InkClick(sender,e);
     private void EndTask(object sender,RoutedEventArgs e) => panel.StopClick(sender,e);
