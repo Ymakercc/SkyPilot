@@ -49,6 +49,8 @@
    </ComboBox>
    </DockPanel>
    <TextBlock x:Name="Permission" Foreground="{StaticResource Muted}" FontSize="12"/>
+   <Button x:Name="WriteNote" Click="PrepareNote" Margin="0,12,0,0" Style="{StaticResource Soft}" Background="#222ACFAF" Foreground="{StaticResource Mint}" Content="写入系统记事本　↗　新建标签页"/>
+   <StackPanel x:Name="Practice" Visibility="Visible">
    <Border Background="#7506101A" CornerRadius="12" Padding="4" Margin="0,15,0,0">
     <UniformGrid Rows="1">
      <Button x:Name="Guide" Style="{StaticResource Soft}" Content="◎　指引" Click="SelectMode" Tag="0"/>
@@ -80,6 +82,22 @@
      </DockPanel>
     </StackPanel>
    </Border>
+   </StackPanel>
+   <StackPanel x:Name="NotePanel" Visibility="Collapsed" Margin="0,17,0,0">
+    <TextBlock Text="●　真实操作　 /　 仅新建标签页" Foreground="#FFD59B" FontSize="12"/>
+    <TextBlock Text="向记事本写入以下正文" FontSize="18" FontWeight="SemiBold" Margin="0,8,0,9"/>
+    <Border Background="#7506101A" CornerRadius="12" Padding="13,10">
+     <TextBox x:Name="NoteText" Foreground="White" TextWrapping="Wrap" Background="Transparent" CaretBrush="White" AcceptsReturn="True" MaxLength="512" BorderThickness="0" Height="118" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="将写入记事本的正文"/>
+    </Border>
+    <TextBlock x:Name="NoteStatus" Foreground="{StaticResource Mint}" Margin="0,13,0,6" LineHeight="21" FontSize="13" TextWrapping="Wrap" MinHeight="42" AutomationProperties.LiveSetting="Polite"/>
+    <ProgressBar x:Name="Lines" Height="4" Foreground="{StaticResource Mint}" Background="#334859" BorderThickness="0"/>
+    <TextBlock x:Name="NoteHelp" Foreground="{StaticResource Muted}" Margin="0,12,0,14" TextWrapping="Wrap" LineHeight="19" FontSize="12"/>
+    <Grid>
+     <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="12"/><ColumnDefinition Width="106"/></Grid.ColumnDefinitions>
+     <Button x:Name="WriteAction" Click="WriteClick" Style="{StaticResource Primary}" Content="允许本次写入"/>
+     <Button x:Name="WriteStop" Click="AbortWrite" Grid.Column="2" Style="{StaticResource Soft}" Background="#40D54C4C" Foreground="#FFB6B1" Content="取消"/>
+    </Grid>
+   </StackPanel>
   </StackPanel>
  </Border>
 </Window>

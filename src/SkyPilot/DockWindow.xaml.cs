@@ -27,7 +27,8 @@ public partial class DockWindow : Window
     private void Toggle(object sender,RoutedEventArgs e) => panel.TogglePanel();
     private void Act(object sender,RoutedEventArgs e)
     {
-        if(panel.Model.Active) panel.MainClick(sender,e);
+        if(panel.Writing) panel.WriteClick(sender,e);
+        else if(panel.Model.Active) panel.MainClick(sender,e);
         else panel.SimulateSpeech(sender,e);
     }
     private void ToggleInk(object sender,RoutedEventArgs e) => panel.InkClick(sender,e);

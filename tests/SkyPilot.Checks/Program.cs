@@ -10,7 +10,7 @@ using System.Runtime.InteropServices;
 using System.Windows.Interop;
 using SkyPilot;
 
-class Program
+partial class Program
 {
     [DllImport("user32.dll")] static extern nint GetForegroundWindow();
     [DllImport("user32.dll")] static extern nint SendMessageW(nint window, int message, nint wp, nint lp);
@@ -24,6 +24,24 @@ class Program
     [STAThread]
     static int Main(string[] args)
     {
+        if(args.Contains("--notepad-live"))
+        {
+            try
+            {
+                var t=SkyPilot.Windows.List().Where(NotepadEditor.Supported).Single();
+                var job=new WritingJob(new NotepadEditor(t),DesktopInput.Last,450);
+                var work=job.Start(WritingJob.Sample);
+                for(int i=0;i<240&&!work.IsCompleted;i++){
+                    job.Poll();
+                    if(job.Phase==WritingPhase.Paused){Console.WriteLine(job.Status);job.Stop();}
+                    Thread.Sleep(50);
+                }
+                if(!work.IsCompleted)job.Stop();
+                Console.WriteLine($"{job.Phase} {job.Count} {job.Status}");
+                return job.Phase==WritingPhase.Completed?0:1;
+            }
+            catch(Exception ex){Console.WriteLine(ex.GetType().Name+" "+(ex is Refused ? ex.Message:"")+ex.StackTrace);return 1;}
+        }
         if(args.Contains("--fixture"))
         {
             var app=new Application();
@@ -37,7 +55,7 @@ class Program
         ui.TestMode=true;
         ui.ShutdownMode=ShutdownMode.OnExplicitShutdown;
         ui.Startup+=async (_,_)=>{
-            try { await CheckSession(); await CheckProbe(); await CheckWindow(args); ui.Shutdown(0); }
+            try { await CheckSession(); await CheckProbe(); await CheckWriting(); await CheckWindow(args); ui.Shutdown(0); }
             catch(Exception e){Console.Error.WriteLine(e);ui.Shutdown(1);}
         };
         return ui.Run();
@@ -101,7 +119,8 @@ class Program
     }
     static async Task CheckWindow(string[] args)
     {
-        var view=new MainWindow { WindowStartupLocation=WindowStartupLocation.Manual,Left=-9000,Top=-9000,ShowActivated=false,ShowInTaskbar=false };
+        var standIn=new FakeEditor();
+        var view=new MainWindow { WindowStartupLocation=WindowStartupLocation.Manual,Left=-9000,Top=-9000,ShowActivated=false,ShowInTaskbar=false,CreateWriter=_=>new WritingJob(standIn,()=>0,180) };
         view.Show(); await Task.Delay(200);
         Assert(view.Targets.SelectedIndex==0 && view.MainBtn.IsEnabled,"WPF default selection");
         if(args.Length>0) Snapshot(view,Path.Combine(args[0],"demo.png"));
@@ -160,6 +179,22 @@ class Program
         Assert(view.Model.State==Phase.Lost && !view.Ink.IsVisible,"lost practice page cancels work and hides ink");
         Click(view.RefreshBtn);await Task.Delay(100);
         Assert(view.Sample!=sample && view.Sample!.Body.Text==SampleWindow.Intro,"fresh binding after re-open");
+        Click(view.WriteNote);await Task.Delay(150);
+        Assert(view.Writing && !view.Ink.IsVisible && !view.Dock.Action.IsEnabled && !view.ProbeBtn.IsEnabled,"real action requires dedicated approval");
+        if(args.Length>0)Snapshot(view,Path.Combine(args[0],"writing.png"));
+        view.NoteText.Text="   ";
+        Click(view.WriteAction);
+        Assert(view.NoteStatus.Text.Contains("非空") && !view.NoteText.IsReadOnly,"invalid body rejected");
+        Click(view.Dock.Stop);
+        Assert(!view.Writing && view.NoteText.Text=="" && view.Practice.IsVisible,"cancel preview clears body");
+        Click(view.WriteNote);view.NoteText.Text="第一行\r\n第二行";
+        Click(view.WriteAction);Click(view.Dock.Action);
+        Assert(view.NoteText.IsReadOnly && view.WriteAction.Content.ToString()=="核对并继续","dock pause freezes approved payload");
+        Click(view.Dock.Action);
+        for(int i=0;i<100&&view.WriteAction.Content.ToString()!="返回面板";i++)await Task.Delay(40);
+        Assert(standIn.Text=="第一行\n第二行"&&view.NoteStatus.Text.Contains("已读回"),"UI approval and resume complete on test adapter");
+        Click(view.WriteAction);
+        Assert(!view.Writing && view.NoteText.Text=="","completed task returns to demo without saving body");
         var probe=new ProbeWindow {WindowStartupLocation=WindowStartupLocation.Manual,Left=-9000,Top=-9000,ShowActivated=false,ShowInTaskbar=false};
         probe.Show();await Task.Delay(120);
         if(args.Length>0) Snapshot(probe,Path.Combine(args[0],"probe.png"));
@@ -176,6 +211,7 @@ class Program
             }
             Assert(t!=null && SkyPilot.Windows.Matches(t),"enumerate real external WPF fixture");
             Click(view.RefreshBtn);view.Targets.SelectedItem=t;
+            Assert(!view.WriteNote.IsEnabled,"cannot write to arbitrary external application");
             Click(view.MainBtn);
             Assert(view.Model.Scope==t,"bind external window");
             child.CloseMainWindow(); await child.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(4));

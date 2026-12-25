@@ -100,7 +100,7 @@ public partial class MainWindow : Window
 
     private void Shutdown(object? sender,EventArgs e)
     {
-        closing=true;timer.Stop();session.Stop();
+        closing=true;timer.Stop();session.Stop();EndWriting();
         Ink.Close(); Dock.Close(); Sample?.Close();
     }
 
@@ -152,6 +152,7 @@ public partial class MainWindow : Window
     private void Render()
     {
         if(!ready||closing)return;
+        if(writing){RenderWriting();return;}
         Phase state=session.State;
         if(state!=previous)
         {
@@ -175,6 +176,8 @@ public partial class MainWindow : Window
         bool internalPage=Selected==demo;
         bool locked=busy||confirm||listening;
         bool valid=Selected!=null&&(!internalPage||Sample!=null);
+        WriteNote.IsEnabled=!locked && (internalPage || NotepadEditor.Supported(Selected));
+        WriteNote.ToolTip=WriteNote.IsEnabled?"仅在系统记事本新建空白标签，需单独授权":"请先结束当前任务并选择练习窗口或系统记事本。";
         Targets.IsEnabled=RefreshBtn.IsEnabled=ProbeBtn.IsEnabled=!locked;
         Guide.IsEnabled=Plan.IsEnabled=Run.IsEnabled=Poem.IsEnabled=Search.IsEnabled=Voice.IsEnabled=Prompt.IsEnabled=!locked&&internalPage&&valid;
         ToggleInk.IsEnabled=CanMark || (state==Phase.Paused && internalPage && valid);
@@ -223,6 +226,7 @@ public partial class MainWindow : Window
     }
     internal void StopClick(object sender,RoutedEventArgs e)
     {
+        if(writing){AbortWrite(sender,e);return;}
         if(!StopBtn.IsEnabled)return;
         ink=listening=confirm=false;
         notice="";
@@ -282,6 +286,7 @@ public partial class MainWindow : Window
     private void OpenProbe(object sender,RoutedEventArgs e)=>new ProbeWindow{Owner=this}.ShowDialog();
     private void ShowHistory(object sender,RoutedEventArgs e)
     {
+        if(writing){job?.Pause();RenderWriting();}
         session.Pause();
         MessageBox.Show(this,history.Count==0?"还没有完成的任务。":string.Join("\n",history.Take(10)),"本次历史 · 最近 10 条");
     }
@@ -291,6 +296,7 @@ public partial class MainWindow : Window
     private void SubmitKey(object sender,KeyEventArgs e){if(e.Key==Key.Enter && MainBtn.IsEnabled){e.Handled=true;MainClick(sender,e);}}
     internal void HandleKey(object sender,KeyEventArgs e)
     {
+        if(writing)return;
         if(e.Key!=Key.Escape||e.IsRepeat)return;
         long now=Environment.TickCount64;
         if(now-lastEscape<850){StopClick(sender,e);lastEscape=-2000;}
